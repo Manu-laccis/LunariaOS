@@ -16,4 +16,8 @@ class LogicTest {
         assertTrue(Logic.matches("Fotocamera", " foto "))
         assertFalse(Logic.matches("Note", "foto"))
     }
+    @Test fun dividiInPagine() {
+        assertEquals(listOf(listOf(1, 2), listOf(3)), Logic.pages(listOf(1, 2, 3), 2))
+        assertEquals(listOf(emptyList<Int>()), Logic.pages(emptyList<Int>(), 8))
+    }
 }

@@ -13,4 +13,8 @@ object Logic {
 
     fun matches(label: String, query: String): Boolean =
         label.contains(query.trim(), ignoreCase = true)
+
+    /** Divide le app in pagine della Home; c'è sempre almeno una pagina. */
+    fun <T> pages(items: List<T>, size: Int): List<List<T>> =
+        items.chunked(size.coerceAtLeast(1)).ifEmpty { listOf(emptyList()) }
 }

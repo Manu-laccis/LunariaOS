@@ -5,7 +5,7 @@
             <category android:name="android.intent.category.LAUNCHER" />
         </intent>
     </queries>
-    <application android:label="@string/app_name" android:theme="@android:style/Theme.Material.NoActionBar">
+    <application android:label="@string/app_name" android:icon="@drawable/ic_luna" android:theme="@android:style/Theme.Material.NoActionBar">
         <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
