@@ -20,4 +20,8 @@ class LogicTest {
         assertEquals(listOf(listOf(1, 2), listOf(3)), Logic.pages(listOf(1, 2, 3), 2))
         assertEquals(listOf(emptyList<Int>()), Logic.pages(emptyList<Int>(), 8))
     }
+    @Test fun aggiungeETogliealLaHome() {
+        assertEquals(listOf("a", "b"), Logic.toggle(listOf("a"), "b"))
+        assertEquals(emptyList<String>(), Logic.toggle(listOf("a"), "a"))
+    }
 }

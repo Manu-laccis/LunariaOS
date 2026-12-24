@@ -19,7 +19,6 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import android.content.Intent
-import android.content.SharedPreferences
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -71,22 +70,19 @@ fun launchApp(context: Context, app: AppInfo) {
 }
 
 @Composable
-fun Home(apps: List<AppInfo>, prefs: SharedPreferences, open: (Screen) -> Unit) {
+fun Home(apps: List<AppInfo>, shortcuts: Shortcuts, open: (Screen) -> Unit) {
     val context = LocalContext.current
-    var dock by remember {
-        mutableStateOf(prefs.getString("dock", "").orEmpty().split(",").filter { it.isNotEmpty() })
-    }
-    fun toggle(app: AppInfo) {
-        dock = Logic.toggleDock(dock, app.pkg)
-        prefs.edit().putString("dock", dock.joinToString(",")).apply()
-    }
+    val docked = if (apps.isEmpty()) emptyList()
+        else shortcuts.dock.mapNotNull { pkg -> apps.find { it.pkg == pkg } }
+    val onHome = if (apps.isEmpty()) emptyList()
+        else shortcuts.home.filter { it !in shortcuts.dock }.mapNotNull { pkg -> apps.find { it.pkg == pkg } }
     var drag by remember { mutableFloatStateOf(0f) }
 
     // Scorri in basso per il centro di controllo, in alto per cercare.
     Column(Modifier.fillMaxSize().pointerInput(Unit) {
         detectVerticalDragGestures(
             onDragStart = { drag = 0f },
-            onDragEnd = { if (drag > 120f) open(Screen.CONTROL) else if (drag < -120f) open(Screen.SEARCH) },
+            onDragEnd = { if (drag > 120f) open(Screen.CONTROL) else if (drag < -120f) open(Screen.DRAWER) },
         ) { _, amount -> drag += amount }
     }.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -108,7 +104,7 @@ fun Home(apps: List<AppInfo>, prefs: SharedPreferences, open: (Screen) -> Unit) 
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(top = 12.dp)) {
             val rows = (maxHeight / 100.dp).toInt().coerceAtLeast(1)
             // null è l'icona di Lunaria Notes, sempre al primo posto.
-            val pages = Logic.pages(listOf<AppInfo?>(null) + apps, rows * 4)
+            val pages = Logic.pages(listOf<AppInfo?>(null) + onHome, rows * 4)
             val pager = rememberPagerState { pages.size }
             Column {
                 HorizontalPager(pager, Modifier.weight(1f)) { page ->
@@ -118,7 +114,7 @@ fun Home(apps: List<AppInfo>, prefs: SharedPreferences, open: (Screen) -> Unit) 
                                 row.forEach { app ->
                                     Box(Modifier.weight(1f)) {
                                         if (app == null) NotesIcon { open(Screen.NOTES) }
-                                        else AppIcon(app, { launchApp(context, app) }, { toggle(app) })
+                                        else AppIcon(app, shortcuts)
                                     }
                                 }
                                 repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
@@ -135,16 +131,15 @@ fun Home(apps: List<AppInfo>, prefs: SharedPreferences, open: (Screen) -> Unit) 
                 }
             }
         }
-        Glass(Modifier.padding(vertical = 10.dp).clip(RoundedCornerShape(28.dp)).clickable { open(Screen.SEARCH) }) {
-            Text("Cerca", Modifier.padding(horizontal = 24.dp, vertical = 8.dp), fontSize = 14.sp)
+        Glass(Modifier.padding(vertical = 10.dp).clip(RoundedCornerShape(28.dp)).clickable { open(Screen.DRAWER) }) {
+            Text("Tutte le app", Modifier.padding(horizontal = 24.dp, vertical = 8.dp), fontSize = 14.sp)
         }
         Glass(Modifier.fillMaxWidth()) {
             Row(Modifier.heightIn(min = 92.dp), horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically) {
-                val docked = dock.mapNotNull { pkg -> apps.find { it.pkg == pkg } }
-                if (docked.isEmpty()) Text("Tieni premuta un'app per aggiungerla al dock", Modifier.padding(16.dp))
+                if (docked.isEmpty()) Text("Tieni premuta un'app nel cassetto per aggiungerla qui", Modifier.padding(16.dp))
                 docked.forEach { app ->
-                    Box(Modifier.weight(1f)) { AppIcon(app, { launchApp(context, app) }, { toggle(app) }, showLabel = false) }
+                    Box(Modifier.weight(1f)) { AppIcon(app, shortcuts, showLabel = false) }
                 }
             }
         }
@@ -153,16 +148,28 @@ fun Home(apps: List<AppInfo>, prefs: SharedPreferences, open: (Screen) -> Unit) 
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun AppIcon(app: AppInfo, onClick: () -> Unit, onLongClick: () -> Unit, showLabel: Boolean = true) {
+fun AppIcon(app: AppInfo, shortcuts: Shortcuts, showLabel: Boolean = true) {
+    val context = LocalContext.current
+    var menu by remember { mutableStateOf(false) }
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     val size by animateFloatAsState(if (pressed) 0.86f else 1f,
         spring(dampingRatio = Spring.DampingRatioMediumBouncy), label = "press")
     Column(Modifier.fillMaxWidth().scale(size)
-        .combinedClickable(source, indication = null, onClick = onClick, onLongClick = onLongClick).padding(6.dp),
+        .combinedClickable(source, indication = null,
+            onClick = { launchApp(context, app) }, onLongClick = { menu = true }).padding(6.dp),
         horizontalAlignment = Alignment.CenterHorizontally) {
         Image(app.icon, app.label, Modifier.size(58.dp).clip(RoundedCornerShape(18.dp)))
         if (showLabel) Text(app.label, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        DropdownMenu(menu, { menu = false }) {
+            val inHome = app.pkg in shortcuts.home
+            val inDock = app.pkg in shortcuts.dock
+            DropdownMenuItem({ Text(if (inHome) "Togli dalla Home" else "Aggiungi alla Home") },
+                { shortcuts.toggleHome(app.pkg); menu = false })
+            val full = !inDock && shortcuts.dock.size >= Logic.DOCK_SIZE
+            DropdownMenuItem({ Text(if (inDock) "Togli dal dock" else if (full) "Dock pieno" else "Aggiungi al dock") },
+                { shortcuts.toggleDock(app.pkg); menu = false }, enabled = !full)
+        }
     }
 }
 

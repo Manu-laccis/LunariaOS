@@ -10,8 +10,8 @@ android {
         applicationId = "com.lunaria.os"
         minSdk = 26
         targetSdk = 35
-        versionCode = 3
-        versionName = "0.3"
+        versionCode = 4
+        versionName = "0.4"
     }
     // Chiave solo per le prove: permette di aggiornare l'app senza disinstallarla.
     signingConfigs {

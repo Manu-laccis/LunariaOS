@@ -18,7 +18,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 
-enum class Screen { LOCK, HOME, SEARCH, CONTROL, NOTES }
+enum class Screen { LOCK, HOME, DRAWER, CONTROL, NOTES }
 
 class MainActivity : ComponentActivity() {
     private var homeRequests by mutableIntStateOf(0)
@@ -32,6 +32,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val prefs = getSharedPreferences("lunaria", Context.MODE_PRIVATE)
         enableEdgeToEdge()
+        val shortcuts = Shortcuts(this, prefs)
         setContent {
             var dark by remember { mutableStateOf(prefs.getBoolean("dark", true)) }
             var screen by rememberSaveable { mutableStateOf(Screen.LOCK) }
@@ -62,8 +63,8 @@ class MainActivity : ComponentActivity() {
                             val home = { screen = Screen.HOME }
                             when (current) {
                                 Screen.LOCK -> LockScreen(home)
-                                Screen.HOME -> Home(apps, prefs) { screen = it }
-                                Screen.SEARCH -> Search(apps, home)
+                                Screen.HOME -> Home(apps, shortcuts) { screen = it }
+                                Screen.DRAWER -> Drawer(apps, shortcuts, home)
                                 Screen.CONTROL -> ControlCenter(dark, {
                                     dark = it
                                     prefs.edit().putBoolean("dark", it).apply()

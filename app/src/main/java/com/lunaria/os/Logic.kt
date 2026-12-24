@@ -11,6 +11,9 @@ object Logic {
         else -> dock
     }
 
+    /** Aggiunge o toglie un'app dalla Home. */
+    fun toggle(list: List<String>, pkg: String): List<String> = if (pkg in list) list - pkg else list + pkg
+
     fun matches(label: String, query: String): Boolean =
         label.contains(query.trim(), ignoreCase = true)
 
