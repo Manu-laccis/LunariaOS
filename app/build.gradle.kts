@@ -10,8 +10,25 @@ android {
         applicationId = "com.lunaria.os"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "0.2"
+        versionCode = 3
+        versionName = "0.3"
+    }
+    // Chiave solo per le prove: permette di aggiornare l'app senza disinstallarla.
+    signingConfigs {
+        create("test") {
+            storeFile = file("test.keystore")
+            storePassword = "lunaria-test"
+            keyAlias = "lunaria"
+            keyPassword = "lunaria-test"
+        }
+    }
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            signingConfig = signingConfigs.getByName("test")
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+        }
     }
     buildFeatures { compose = true }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }

@@ -1,6 +1,6 @@
 # LunariaOS+
 
-Ambiente mobile originale basato su Android. Versione 0.2: app (prototipo), usabile anche come launcher.
+Ambiente mobile originale basato su Android. Versione 0.3: app (prototipo), usabile anche come launcher.
 
 ## Funziona (da verificare sul telefono)
 Schermata d'ingresso (scorri in alto), Home a pagine con widget ora e batteria, dock in vetro,
@@ -14,6 +14,6 @@ Centro notifiche, blocco di sicurezza, widget personalizzabili, sfocatura reale,
 Cloud, Connect, versioni Tablet/Desktop/Watch, immagine AOSP.
 
 ## APK
-GitHub → Actions → Build APK → artifact `LunariaOS-debug`.
+GitHub → Actions → Build APK → artifact `LunariaOS`.
 
 Progettazione: [docs/ARCHITETTURA.md](docs/ARCHITETTURA.md)

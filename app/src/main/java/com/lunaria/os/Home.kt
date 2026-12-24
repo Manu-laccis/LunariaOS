@@ -1,6 +1,11 @@
 package com.lunaria.os
 
 import android.content.Context
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import android.graphics.drawable.AdaptiveIconDrawable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -102,7 +107,8 @@ fun Home(apps: List<AppInfo>, prefs: SharedPreferences, open: (Screen) -> Unit) 
         }
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(top = 12.dp)) {
             val rows = (maxHeight / 100.dp).toInt().coerceAtLeast(1)
-            val pages = Logic.pages(apps, rows * 4)
+            // null è l'icona di Lunaria Notes, sempre al primo posto.
+            val pages = Logic.pages(listOf<AppInfo?>(null) + apps, rows * 4)
             val pager = rememberPagerState { pages.size }
             Column {
                 HorizontalPager(pager, Modifier.weight(1f)) { page ->
@@ -111,7 +117,8 @@ fun Home(apps: List<AppInfo>, prefs: SharedPreferences, open: (Screen) -> Unit) 
                             Row(Modifier.fillMaxWidth().height(96.dp)) {
                                 row.forEach { app ->
                                     Box(Modifier.weight(1f)) {
-                                        AppIcon(app, { launchApp(context, app) }, { toggle(app) })
+                                        if (app == null) NotesIcon { open(Screen.NOTES) }
+                                        else AppIcon(app, { launchApp(context, app) }, { toggle(app) })
                                     }
                                 }
                                 repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
@@ -119,14 +126,17 @@ fun Home(apps: List<AppInfo>, prefs: SharedPreferences, open: (Screen) -> Unit) 
                         }
                     }
                 }
-                if (pages.size > 1) Text("${pager.currentPage + 1} / ${pages.size}",
-                    Modifier.align(Alignment.CenterHorizontally), fontSize = 12.sp)
+                Row(Modifier.align(Alignment.CenterHorizontally).height(16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (pages.size > 1) repeat(pages.size) { i ->
+                        Box(Modifier.size(7.dp).clip(CircleShape).background(MaterialTheme.colorScheme.onBackground
+                            .copy(alpha = if (i == pager.currentPage) 1f else 0.3f)))
+                    }
+                }
             }
         }
-        Row(Modifier.padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilledTonalButton({ open(Screen.SEARCH) }) { Text("Cerca") }
-            FilledTonalButton({ open(Screen.NOTES) }) { Text("Note") }
-            FilledTonalButton({ open(Screen.CONTROL) }) { Text("Controllo") }
+        Glass(Modifier.padding(vertical = 10.dp).clip(RoundedCornerShape(28.dp)).clickable { open(Screen.SEARCH) }) {
+            Text("Cerca", Modifier.padding(horizontal = 24.dp, vertical = 8.dp), fontSize = 14.sp)
         }
         Glass(Modifier.fillMaxWidth()) {
             Row(Modifier.heightIn(min = 92.dp), horizontalArrangement = Arrangement.SpaceEvenly,
@@ -134,7 +144,7 @@ fun Home(apps: List<AppInfo>, prefs: SharedPreferences, open: (Screen) -> Unit) 
                 val docked = dock.mapNotNull { pkg -> apps.find { it.pkg == pkg } }
                 if (docked.isEmpty()) Text("Tieni premuta un'app per aggiungerla al dock", Modifier.padding(16.dp))
                 docked.forEach { app ->
-                    Box(Modifier.weight(1f)) { AppIcon(app, { launchApp(context, app) }, { toggle(app) }) }
+                    Box(Modifier.weight(1f)) { AppIcon(app, { launchApp(context, app) }, { toggle(app) }, showLabel = false) }
                 }
             }
         }
@@ -143,7 +153,7 @@ fun Home(apps: List<AppInfo>, prefs: SharedPreferences, open: (Screen) -> Unit) 
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun AppIcon(app: AppInfo, onClick: () -> Unit, onLongClick: () -> Unit) {
+fun AppIcon(app: AppInfo, onClick: () -> Unit, onLongClick: () -> Unit, showLabel: Boolean = true) {
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     val size by animateFloatAsState(if (pressed) 0.86f else 1f,
@@ -152,6 +162,17 @@ fun AppIcon(app: AppInfo, onClick: () -> Unit, onLongClick: () -> Unit) {
         .combinedClickable(source, indication = null, onClick = onClick, onLongClick = onLongClick).padding(6.dp),
         horizontalAlignment = Alignment.CenterHorizontally) {
         Image(app.icon, app.label, Modifier.size(58.dp).clip(RoundedCornerShape(18.dp)))
-        Text(app.label, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (showLabel) Text(app.label, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+private fun NotesIcon(onClick: () -> Unit) {
+    Column(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.size(58.dp).clip(RoundedCornerShape(18.dp))
+            .background(Brush.linearGradient(listOf(LunarViolet, Color(0xFF3A2A80)))),
+            contentAlignment = Alignment.Center) { Text("✎", fontSize = 30.sp, color = Color.White) }
+        Text("Note", fontSize = 12.sp)
     }
 }

@@ -9,9 +9,10 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -44,9 +45,11 @@ fun ControlCenter(dark: Boolean, onDark: (Boolean) -> Unit, back: () -> Unit) {
 
     Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Centro di controllo", style = MaterialTheme.typography.headlineSmall)
-        Toggle("Tema scuro", dark, true, onDark)
-        Toggle(if (flashId == null) "Torcia (non disponibile)" else "Torcia", torch, flashId != null) { on ->
-            flashId?.let { runCatching { camera.setTorchMode(it, on) } }
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Tile("Tema scuro", dark, true, Modifier.weight(1f)) { onDark(!dark) }
+            Tile(if (flashId == null) "Torcia assente" else "Torcia", torch, flashId != null, Modifier.weight(1f)) {
+                flashId?.let { runCatching { camera.setTorchMode(it, !torch) } }
+            }
         }
         Text("Volume multimediale")
         Slider(volume, {
@@ -66,9 +69,9 @@ fun ControlCenter(dark: Boolean, onDark: (Boolean) -> Unit, back: () -> Unit) {
 }
 
 @Composable
-private fun Toggle(label: String, checked: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-        Text(label)
-        Switch(checked, onChange, enabled = enabled)
-    }
+private fun Tile(label: String, active: Boolean, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    Button(onClick, modifier.height(88.dp), enabled = enabled, shape = RoundedCornerShape(28.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = if (active) LunarViolet else MaterialTheme.colorScheme.surface.copy(alpha = 0.6f),
+            contentColor = if (active) Color.White else MaterialTheme.colorScheme.onSurface)) { Text(label) }
 }
